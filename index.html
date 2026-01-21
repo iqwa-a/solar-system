@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ultimate Solar System - Ultra Realistic HD (Pro UI)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/objects/Lensflare.js"></script>
+
+  <style>
+    /* =========================================
+    PROFESSIONAL SCI-FI CSS
+    ========================================= */
+    :root {
+      --neon-blue: #00f0ff;
+      --neon-purple: #bc13fe;
+      --dark-glass: rgba(10, 15, 25, 0.75);
+      --border-light: rgba(255, 255, 255, 0.15);
+      --text-main: #e0e6ed;
+      --danger: #ff3333;
+      --success: #00ff66;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      outline: none;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Rajdhani', sans-serif;
+      overflow: hidden;
+      background: #000;
+      color: var(--text-main);
+    }
+
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* UI LAYOUT & VIGNETTE */
+    .ui-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+      background: radial-gradient(circle at center, transparent 50%, rgba(0, 0, 0, 0.6) 100%);
+    }
+
+    /* JUDUL UTAMA */
+    .title-overlay {
+      position: absolute;
+      top: 40px;
+      left: 40px;
+      pointer-events: none;
+      animation: fadeInDown 1.5s ease;
+    }
+
+    .main-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 3rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 4px;
+      background: linear-gradient(90deg, #fff, var(--neon-blue));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 5px;
+      filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.3));
+    }
+
+    .subtitle {
+      color: var(--neon-blue);
+      font-size: 0.85rem;
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      font-weight: 600;
+      opacity: 0.8;
+      border-left: 3px solid var(--neon-purple);
+      padding-left: 15px;
+    }
+
+    /* SIDEBAR NAVIGATION */
+    .planet-sidebar {
+      position: absolute;
+      top: 50%;
+      left: 40px;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 20;
+      max-height: 70vh;
+      overflow-y: auto;
+      padding-right: 10px;
+      pointer-events: auto;
+    }
+
+    .planet-sidebar::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .planet-sidebar::-webkit-scrollbar-thumb {
+      background: var(--neon-blue);
+      border-radius: 4px;
+    }
+
+    .planet-item {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 1rem;
+      color: rgba(255, 255, 255, 0.5);
+      cursor: pointer;
+      padding: 8px 15px;
+      border-left: 2px solid rgba(255, 255, 255, 0.1);
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 100%);
+    }
+
+    .planet-item:hover {
+      color: #fff;
+      padding-left: 20px;
+      border-left-color: var(--neon-purple);
+      background: linear-gradient(90deg, rgba(188, 19, 254, 0.1) 0%, rgba(0, 0, 0, 0) 100%);
+    }
+
+    .planet-item.active {
+      color: var(--neon-blue);
+      padding-left: 25px;
+      border-left-color: var(--neon-blue);
+      background: linear-gradient(90deg, rgba(0, 240, 255, 0.15) 0%, rgba(0, 0, 0, 0) 100%);
+      text-shadow: 0 0 10px var(--neon-blue);
+    }
+
+    /* PANEL KONTROL (BAWAH) */
+    .controls-panel {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--dark-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-light);
+      border-radius: 50px;
+      padding: 12px 30px;
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      pointer-events: all;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(0, 240, 255, 0.05);
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .controls-panel:hover {
+      transform: translateX(-50%) translateY(-5px);
+    }
+
+    .control-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 30px;
+      padding: 10px 24px;
+      color: #fff;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.75rem;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+    }
+
+    .control-btn:hover {
+      background: rgba(0, 240, 255, 0.15);
+      border-color: var(--neon-blue);
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .control-btn.active {
+      background: var(--neon-blue);
+      color: #000;
+      font-weight: 800;
+      box-shadow: 0 0 20px var(--neon-blue);
+      border-color: transparent;
+    }
+
+    /* BACK BUTTON */
+    .back-btn {
+      position: absolute;
+      top: 40px;
+      right: 40px;
+      background: rgba(255, 51, 51, 0.1);
+      border: 1px solid var(--danger);
+      border-radius: 30px;
+      padding: 10px 24px;
+      color: var(--danger);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.75rem;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      pointer-events: all;
+      z-index: 11;
+    }
+
+    .back-btn:hover {
+      background: rgba(255, 51, 51, 0.25);
+      box-shadow: 0 0 15px rgba(255, 51, 51, 0.6);
+      transform: translateY(-2px);
+    }
+
+    .back-btn:active {
+      transform: translateY(0);
+    }
+
+    .speed-label {
+      font-family: 'Orbitron', sans-serif;
+      color: #fff;
+      font-size: 0.8rem;
+      letter-spacing: 1px;
+      margin-left: 10px;
+    }
+
+    .speed-label span {
+      color: var(--neon-blue);
+      font-weight: bold;
+      font-size: 1rem;
+    }
+
+    /* PANEL INFORMASI (KANAN) */
+    .info-panel {
+      position: absolute;
+      top: 50%;
+      right: 40px;
+      transform: translateY(-50%) translateX(50px);
+      width: 360px;
+      background: linear-gradient(135deg, rgba(10, 15, 20, 0.95) 0%, rgba(20, 30, 40, 0.9) 100%);
+      border-left: 3px solid var(--neon-blue);
+      border-top: 1px solid var(--border-light);
+      backdrop-filter: blur(15px);
+      padding: 0;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+      box-shadow: -20px 20px 50px rgba(0, 0, 0, 0.8);
+      clip-path: polygon(0 0, 100% 0, 100% 92%, 92% 100%, 0 100%);
+      pointer-events: auto;
+    }
+
+    .info-panel.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(-50%) translateX(0);
+    }
+
+    #infoPanelContent {
+      padding: 35px;
+      position: relative;
+    }
+
+    .info-panel::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: var(--neon-blue);
+      box-shadow: 0 0 10px var(--neon-blue);
+      animation: scanline 3s linear infinite;
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    @keyframes scanline {
+      0% { top: 0%; opacity: 0; }
+      50% { opacity: 0.5; }
+      100% { top: 100%; opacity: 0; }
+    }
+
+    .info-close {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.4);
+      font-size: 28px;
+      cursor: pointer;
+      transition: 0.3s;
+      z-index: 5;
+      line-height: 0.5;
+    }
+
+    .info-close:hover {
+      color: var(--neon-purple);
+      transform: rotate(90deg);
+    }
+
+    .planet-name {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.8rem;
+      line-height: 1;
+      margin-bottom: 5px;
+      color: #fff;
+      text-transform: uppercase;
+      text-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+    }
+
+    .planet-type {
+      color: var(--neon-blue);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      margin-bottom: 25px;
+      display: inline-block;
+      padding: 5px 10px;
+      background: rgba(0, 240, 255, 0.1);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 25px 0;
+    }
+
+    .info-item {
+      background: rgba(255, 255, 255, 0.03);
+      padding: 15px;
+      border-left: 2px solid rgba(255, 255, 255, 0.1);
+      transition: 0.3s;
+    }
+
+    .info-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-left-color: var(--neon-purple);
+      transform: translateX(5px);
+    }
+
+    .info-label {
+      color: #8899a6;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .info-value {
+      color: #fff;
+      font-size: 1.1rem;
+      font-family: 'Orbitron', sans-serif;
+      text-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+    }
+
+    .info-description {
+      color: #b0b8c4;
+      line-height: 1.7;
+      font-size: 0.95rem;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-weight: 300;
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* HOME PAGE STYLES */
+    #home-screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: opacity 1s cubic-bezier(0.23, 1, 0.32, 1);
+      pointer-events: auto;
+    }
+
+    #home-screen.fade-out {
+      opacity: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .home-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 6rem;
+      font-weight: 900;
+      letter-spacing: 15px;
+      line-height: 1;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #fff 0%, var(--neon-blue) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 50px rgba(0, 240, 255, 0.5));
+      margin-bottom: 10px;
+      animation: zoomIn 1.5s cubic-bezier(0.23, 1, 0.32, 1);
+      text-align: center;
+    }
+
+    .home-subtitle {
+      font-family: 'Rajdhani', sans-serif;
+      color: var(--text-main);
+      font-size: 1.5rem;
+      font-weight: 500;
+      letter-spacing: 12px;
+      text-transform: uppercase;
+      margin-bottom: 60px;
+      opacity: 0.9;
+      text-shadow: 0 0 10px rgba(188, 19, 254, 0.5);
+      animation: fadeIn 2s ease;
+      position: relative;
+      display: inline-block;
+    }
+
+    .home-subtitle::before, .home-subtitle::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 50px;
+      height: 1px;
+      background: var(--neon-purple);
+    }
+
+    .home-subtitle::before { left: -70px; }
+    .home-subtitle::after { right: -70px; }
+
+    .start-btn {
+      position: relative;
+      padding: 20px 60px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      font-family: 'Orbitron', sans-serif;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--neon-blue);
+      background: rgba(0, 10, 20, 0.8);
+      border: 1px solid var(--neon-blue);
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.1), inset 0 0 20px rgba(0, 240, 255, 0.1);
+      cursor: pointer;
+      overflow: hidden;
+      transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+      clip-path: polygon(10% 0, 100% 0, 100% 70%, 90% 100%, 0 100%, 0 30%);
+      margin-bottom: 20px; /* Spacer for quiz button */
+    }
+
+    .start-btn:hover {
+      background: rgba(0, 240, 255, 0.2);
+      box-shadow: 0 0 50px rgba(0, 240, 255, 0.6);
+      color: #fff;
+      transform: scale(1.05);
+      letter-spacing: 6px;
+    }
+
+    .start-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 2px;
+      background: #fff;
+      transition: 0.5s;
+      animation: btnScan 3s infinite linear;
+    }
+
+    #game-ui {
+      opacity: 0;
+      transition: opacity 1.5s ease;
+      pointer-events: none;
+    }
+
+    #game-ui.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* =========================================
+       NEW QUIZ UI STYLES
+       ========================================= */
+    #quiz-ui {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.9);
+      backdrop-filter: blur(15px);
+      z-index: 200; /* Higher than home screen */
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+    
+    #quiz-ui.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .quiz-container {
+      width: 700px;
+      max-width: 90%;
+      background: rgba(10, 15, 25, 0.95);
+      border: 1px solid var(--neon-purple);
+      box-shadow: 0 0 40px rgba(188, 19, 254, 0.2);
+      padding: 40px;
+      position: relative;
+      clip-path: polygon(0 0, 100% 0, 100% 85%, 95% 100%, 0 100%);
+      animation: zoomIn 0.4s ease;
+    }
+
+    .quiz-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 15px;
+      margin-bottom: 25px;
+    }
+
+    .quiz-title-text {
+      font-family: 'Orbitron', sans-serif;
+      color: var(--neon-purple);
+      font-size: 1.8rem;
+      letter-spacing: 3px;
+    }
+
+    .quiz-score-display {
+      font-family: 'Orbitron', sans-serif;
+      color: #fff;
+      font-size: 1.2rem;
+    }
+
+    .question-text {
+      font-size: 1.3rem;
+      line-height: 1.5;
+      margin-bottom: 30px;
+      color: #fff;
+      font-weight: 500;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 15px;
+    }
+
+    .option-btn {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 18px 25px;
+      color: #b0b8c4;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.1rem;
+      text-align: left;
+      cursor: pointer;
+      transition: 0.2s;
+      position: relative;
+    }
+
+    .option-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: var(--neon-blue);
+      color: #fff;
+      padding-left: 30px;
+    }
+
+    .option-btn.correct { background: rgba(0, 255, 102, 0.2); border-color: var(--success); color: #fff; }
+    .option-btn.wrong { background: rgba(255, 51, 51, 0.2); border-color: var(--danger); color: #fff; }
+
+    .quiz-footer {
+      margin-top: 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      color: #8899a6;
+    }
+
+    /* Result Screen */
+    .result-container {
+      display: none;
+      text-align: center;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+    
+    .final-score-big {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 5rem;
+      color: var(--neon-blue);
+      text-shadow: 0 0 30px var(--neon-blue);
+      margin: 20px 0;
+    }
+
+    @keyframes zoomIn {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes btnScan {
+      0% { left: -100%; }
+      50%, 100% { left: 100%; }
+    }
+
+    @media (max-width: 768px) {
+      .home-title { font-size: 3rem; letter-spacing: 5px; }
+      .home-subtitle { font-size: 1rem; letter-spacing: 5px; }
+      .home-subtitle::before, .home-subtitle::after { display: none; }
+      .title-overlay { top: 20px; left: 20px; }
+      .main-title { font-size: 2rem; }
+      .info-panel { width: 100%; bottom: 0; top: auto; right: 0; left: 0; transform: translateY(100%); clip-path: none; border: none; border-top: 2px solid var(--neon-blue); }
+      .info-panel.visible { transform: translateY(0); }
+      .controls-panel { width: 90%; justify-content: space-between; bottom: 20px; padding: 10px 20px; }
+      .control-btn { padding: 8px 12px; font-size: 0.65rem; }
+      /* Quiz Mobile */
+      .quiz-container { width: 95%; padding: 25px; }
+      .question-text { font-size: 1.1rem; }
+      .quiz-title-text { font-size: 1.4rem; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="canvas-container"></div>
+
+  <div id="home-screen">
+    <h1 class="home-title">TATA SURYA</h1>
+    <p class="home-subtitle">Simulasi 3D Interaktif & Edukatif</p>
+    
+    <button class="start-btn" id="startBtn">JELAJAHI SISTEM</button>
+    
+    <button class="start-btn" id="startQuizBtn" style="border-color: var(--neon-purple); color: var(--neon-purple);">
+      KUIS PLANET
+    </button>
+  </div>
+
+  <div id="game-ui">
+    <div class="ui-overlay">
+      <div class="title-overlay">
+        <h1 class="main-title">Tata Surya</h1>
+        <p class="subtitle">Visualisasi 3D Realistis</p>
+      </div>
+
+      <button class="back-btn" id="backBtn">← KEMBALI</button>
+
+      <div class="planet-sidebar" id="planetSidebar">
+        </div>
+
+      <div class="controls-panel">
+        <button class="control-btn" id="pauseBtn">⏸ Jeda</button>
+        <button class="control-btn active" id="playBtn">▶ Main</button>
+        <button class="control-btn" id="fastBtn">⏩ Cepat</button>
+        <span class="speed-label">KECEPATAN: <span id="speedValue">1x</span></span>
+        <span style="opacity: 0.5;">|</span>
+        <button class="control-btn" id="musicBtn" title="Toggle Music">🎵 BGM</button>
+        <button class="control-btn" id="sfxBtn" title="Toggle Sound Effects">🔊 SFX</button>
+      </div>
+
+      <div class="info-panel" id="infoPanel">
+        <button class="info-close" id="closeInfo">×</button>
+        <div id="infoPanelContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="quiz-ui">
+    <div class="quiz-container">
+      
+      <div id="quiz-question-wrap">
+        <div class="quiz-header">
+          <h2 class="quiz-title-text">DATA INTELLIGENCE</h2>
+          <div class="quiz-score-display">SCORE: <span id="currentScore">0</span></div>
+        </div>
+
+        <p id="questionText" class="question-text">Loading...</p>
+
+        <div id="answerOptions" class="options-grid">
+          </div>
+
+        <div class="quiz-footer">
+          <span id="questionProgress">Q: 1 / 5</span>
+          <button class="control-btn" id="quitQuizBtn" style="border-color: #ff3333; color: #ff3333;">KELUAR</button>
+        </div>
+      </div>
+
+      <div id="quiz-result-wrap" class="result-container">
+        <h2 class="quiz-title-text" style="color:#fff;">ANALISIS SELESAI</h2>
+        <div class="final-score-big" id="finalScore">0</div>
+        <p style="color: #b0b8c4; font-size: 1.2rem; margin-bottom: 20px;" id="resultMessage">Hasil Analisis...</p>
+        
+        <div style="display: flex; gap: 20px;">
+            <button class="control-btn active" id="restartQuizBtn">ULANGI</button>
+            <button class="control-btn" id="homeFromQuizBtn">MENU UTAMA</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+
+  <script>
+    /* =========================================
+       LOGIKA QUIZ EDUKASI
+       ========================================= */
+    const quizData = [
+      {
+        question: "Planet manakah yang paling dekat dengan Matahari?",
+        options: ["Venus", "Merkurius", "Bumi", "Mars"],
+        correct: 1
+      },
+      {
+        question: "Planet terbesar di Tata Surya kita adalah...",
+        options: ["Jupiter", "Saturnus", "Uranus", "Bumi"],
+        correct: 0
+      },
+      {
+        question: "Planet yang dikenal sebagai 'Planet Merah' adalah?",
+        options: ["Jupiter", "Venus", "Mars", "Merkurius"],
+        correct: 2
+      },
+      {
+        question: "Planet yang memiliki sistem cincin paling besar dan terlihat jelas adalah?",
+        options: ["Neptunus", "Uranus", "Jupiter", "Saturnus"],
+        correct: 3
+      },
+      {
+        question: "Berapa jumlah satelit alami (bulan) yang dimiliki Bumi?",
+        options: ["Dua", "Tidak ada", "Satu", "Lima"],
+        correct: 2
+      },
+      {
+        question: "Planet manakah yang suhunya paling panas karena efek rumah kaca?",
+        options: ["Merkurius", "Venus", "Mars", "Jupiter"],
+        correct: 1
+      }
+    ];
+
+    let currentQIndex = 0;
+    let score = 0;
+    const quizUI = document.getElementById('quiz-ui');
+    const homeScreen = document.getElementById('home-screen');
+    const questionWrap = document.getElementById('quiz-question-wrap');
+    const resultWrap = document.getElementById('quiz-result-wrap');
+    
+    // Elements
+    const qText = document.getElementById('questionText');
+    const ansContainer = document.getElementById('answerOptions');
+    const scoreSpan = document.getElementById('currentScore');
+    const progressSpan = document.getElementById('questionProgress');
+
+    // Event Listeners Buttons
+    document.getElementById('startQuizBtn').addEventListener('click', startQuiz);
+    document.getElementById('quitQuizBtn').addEventListener('click', closeQuiz);
+    document.getElementById('homeFromQuizBtn').addEventListener('click', closeQuiz);
+    document.getElementById('restartQuizBtn').addEventListener('click', startQuiz);
+
+    function startQuiz() {
+      // Hide Home, Show Quiz
+      homeScreen.classList.add('fade-out');
+      quizUI.classList.add('active');
+      
+      // Reset State
+      currentQIndex = 0;
+      score = 0;
+      scoreSpan.innerText = "0";
+      
+      // Show Question Wrap, Hide Result Wrap
+      questionWrap.style.display = 'block';
+      resultWrap.style.display = 'none'; // Gunakan flex di CSS class result-container, tp di sini toggle display
+      resultWrap.classList.remove('d-flex'); // Helper logic if needed
+
+      loadQuestion();
+    }
+
+    function closeQuiz() {
+      quizUI.classList.remove('active');
+      homeScreen.classList.remove('fade-out');
+    }
+
+    function loadQuestion() {
+      const data = quizData[currentQIndex];
+      qText.innerText = data.question;
+      progressSpan.innerText = `Q: ${currentQIndex + 1} / ${quizData.length}`;
+      
+      // Clear options
+      ansContainer.innerHTML = '';
+
+      data.options.forEach((opt, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerText = opt;
+        btn.onclick = () => checkAnswer(index, btn);
+        ansContainer.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(selectedIndex, btnElement) {
+      // Disable clicks
+      const allBtns = document.querySelectorAll('.option-btn');
+      allBtns.forEach(b => b.disabled = true);
+
+      const correctIndex = quizData[currentQIndex].correct;
+
+      if(selectedIndex === correctIndex) {
+        btnElement.classList.add('correct');
+        score += 100;
+        scoreSpan.innerText = score;
+      } else {
+        btnElement.classList.add('wrong');
+        // Show correct answer
+        allBtns[correctIndex].classList.add('correct');
+      }
+
+      // Delay next question
+      setTimeout(() => {
+        currentQIndex++;
+        if(currentQIndex < quizData.length) {
+          loadQuestion();
+        } else {
+          showResult();
+        }
+      }, 1500);
+    }
+
+    function showResult() {
+      questionWrap.style.display = 'none';
+      resultWrap.style.display = 'flex'; // Enable flex for centering
+      
+      document.getElementById('finalScore').innerText = score;
+      const msg = document.getElementById('resultMessage');
+      
+      if(score === quizData.length * 100) {
+        msg.innerText = "Sempurna! Pengetahuan Astronomi Level Master.";
+      } else if (score > (quizData.length * 50)) {
+        msg.innerText = "Bagus! Kamu cukup mengenal Tata Surya.";
+      } else {
+        msg.innerText = "Butuh belajar lagi. Jangan menyerah!";
+      }
+    }
+  </script>
+</body>
+
+</html>
